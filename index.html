@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>@_kkeuj</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--lav:#cbb5dc;--lav-btn:#d4b8e4;--rose:#e8a0b4;--dot-on:#d4a8c8}
+body{font-family:'Instrument Serif',Georgia,serif;min-height:100vh;overflow-x:hidden}
+
+.screen{display:none;min-height:100vh;width:100%}
+.screen.active{display:flex}
+
+/* ── 시작 화면 ── */
+#startScreen{flex-direction:column;align-items:center;justify-content:center;background:var(--lav);padding:40px 24px;position:relative;overflow:hidden}
+#startScreen::before{content:'';position:absolute;top:52px;right:72px;width:82px;height:3px;background:rgba(255,255,255,.75);border-radius:2px;transform:rotate(-22deg);box-shadow:3px 5px 0 rgba(255,255,255,.35)}
+#startScreen::after{content:'';position:absolute;bottom:88px;left:52px;width:68px;height:3px;background:rgba(255,255,255,.75);border-radius:2px;transform:rotate(-18deg);box-shadow:3px 5px 0 rgba(255,255,255,.35)}
+.s1-title{font-size:clamp(52px,12vw,80px);font-weight:400;font-style:italic;color:#180e22;letter-spacing:-1px;line-height:1;margin-bottom:14px;text-align:center}
+.s1-sub{font-size:18px;color:#2a1a30;text-align:center;line-height:1.75;margin-bottom:28px}
+.hero-box{width:100%;max-width:560px;border:2px solid #5040a0;margin-bottom:30px;position:relative;overflow:hidden}
+.hero-bg{width:100%;padding-top:55%;position:relative;background:linear-gradient(140deg,#0e0804,#201408 40%,#2e1c0c 70%,#180e06);transition:opacity .3s}
+.hero-bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.hero-bg.loaded img{display:block}
+.hero-bg.loaded::before{display:none}
+.hero-bg::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 65% 45% at 62% 38%,rgba(255,255,255,.13) 0%,transparent 58%),radial-gradient(ellipse 42% 70% at 28% 65%,rgba(255,255,255,.08) 0%,transparent 50%)}
+.s1-btn{background:#180e22;color:#fff;border:none;padding:15px 88px;font-size:17px;font-family:'Instrument Serif',Georgia,serif;cursor:pointer;letter-spacing:.5px;transition:background .2s}
+.s1-btn:hover{background:#2d1a38}
+
+/* ── 다크 스크린 (2·3·4 페이지) ── */
+.dark-scr{flex-direction:column;align-items:center;justify-content:center;padding:60px 16px 32px;position:relative;background-color:#3a5248;background-image:linear-gradient(180deg,#88a0b0 0%,#9aaab8 18%,#b09888 32%,#3a5248 46%,#465a50 58%,#6a8272 78%,#7a9082 100%);background-size:cover;background-position:center}
+.dark-scr::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;background:rgba(10,5,18,.52);display:none}
+.dark-scr.has-bg{background-image:var(--user-bg)!important}
+.dark-scr.has-bg::before{display:block}
+.dark-scr>*{position:relative;z-index:1}
+
+.step-dots{position:absolute;top:22px;left:22px;display:flex;gap:8px;z-index:10}
+.sdot{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.28);transition:background .3s}
+.sdot.on{background:var(--dot-on)}
+
+/* ── 카드 ── */
+.card{background:rgba(20,12,22,.88);border-radius:6px;width:100%;max-width:400px;padding:22px 18px;box-shadow:0 8px 50px rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.05)}
+.card-title{text-align:center;font-size:21px;color:var(--rose);font-style:italic;margin-bottom:16px;letter-spacing:.3px}
+.mode-row{display:flex;gap:10px;margin-bottom:12px}
+.m-btn{flex:1;padding:9px;border:1.5px solid var(--lav-btn);background:transparent;color:var(--lav-btn);font-size:14px;font-family:'Instrument Serif',Georgia,serif;cursor:pointer;border-radius:3px;transition:all .18s}
+.m-btn.on{background:var(--lav-btn);color:#180e22}
+
+/* ── 뷰박스 ── */
+.vbox{width:100%;aspect-ratio:4/3;background:#fff;position:relative;overflow:hidden;margin-bottom:12px}
+#video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1)}
+.up-zone{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#0c0814;cursor:pointer}
+.up-zone.hidden{display:none}
+.up-hint{color:rgba(255,255,255,.55);font-size:13px;text-align:center;font-family:'Instrument Serif',Georgia,serif;line-height:1.55}
+.cd-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.32);opacity:0;transition:opacity .15s;pointer-events:none}
+.cd-ov.show{opacity:1}
+.cd-n{font-size:80px;font-weight:900;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35);line-height:1;animation:cdp .9s ease-out}
+@keyframes cdp{0%{transform:scale(1.6);opacity:0}25%{transform:scale(1);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:scale(.75);opacity:0}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:flashb .42s ease-out}
+@keyframes flashb{0%{opacity:.9}100%{opacity:0}}
+
+/* ── 썸네일 ── */
+.th-row{display:flex;gap:8px;margin-bottom:13px}
+.th{flex:1;aspect-ratio:1/1;background:#fff;border:1.5px solid rgba(212,184,228,.35);overflow:hidden;position:relative;transition:border-color .2s}
+.th.done{border-color:var(--lav-btn)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;color:#aaa}
+
+/* ── 버튼 ── */
+.shutter{width:100%;padding:12px;background:var(--lav-btn);border:none;color:#180e22;font-size:15px;font-family:'Instrument Serif',Georgia,serif;cursor:pointer;border-radius:3px;transition:opacity .2s}
+.shutter:hover{opacity:.82}
+.shutter:disabled{opacity:.35;cursor:not-allowed}
+.ob{flex:1;padding:11px;border:1.5px solid var(--lav-btn);background:transparent;color:var(--lav-btn);font-size:15px;font-family:'Instrument Serif',Georgia,serif;cursor:pointer;border-radius:3px;transition:background .18s}
+.ob:hover{background:rgba(212,184,228,.12)}
+.btn-row{display:flex;gap:10px;margin-top:14px}
+.err{width:100%;padding:10px 14px;background:rgba(212,184,228,.12);border:1px solid rgba(212,184,228,.25);border-radius:4px;font-size:12px;color:var(--lav-btn);font-family:sans-serif;line-height:1.5;display:none;margin-bottom:10px}
+.err.show{display:block}
+#capStatus{text-align:center;font-size:12px;color:rgba(255,255,255,.38);margin-top:9px;font-family:'Instrument Serif',Georgia,serif;min-height:16px}
+
+/* ── 필터 ── */
+.f-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f-cell{position:relative;aspect-ratio:1/1;background:#fff;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:border-color .2s}
+.f-cell.on{border-color:var(--lav-btn)}
+.f-cell img{width:100%;height:100%;object-fit:cover;display:block}
+.f-lbl{position:absolute;bottom:0;left:0;right:0;padding:5px 8px 7px;background:linear-gradient(transparent,rgba(0,0,0,.5));color:#fff;font-size:11px;font-family:'Instrument Serif',Georgia,serif;font-style:italic}
+.f-cell.on .f-lbl::before{content:'✓ '}
+
+/* ── 커스터마이즈 ── */
+.strip-box{width:100%;background:#fff;display:flex;justify-content:center;padding:14px;margin-bottom:12px;min-height:160px}
+#stripCanvas{max-height:210px;width:auto}
+.opt-block{border:1px solid rgba(212,184,228,.3);border-radius:4px;padding:12px;margin-bottom:8px}
+.opt-label{font-size:12px;color:rgba(255,255,255,.55);font-family:'Instrument Serif',Georgia,serif;margin-bottom:9px;display:block}
+.sw-row{display:flex;gap:7px;flex-wrap:wrap}
+.fsw{width:30px;height:30px;cursor:pointer;border-radius:3px;border:2px solid transparent;transition:all .18s}
+.fsw.on{border-color:var(--lav-btn)!important;transform:scale(1.12)}
+.txt-inp{width:100%;padding:9px 12px;background:rgba(255,255,255,.88);border:none;border-radius:3px;font-size:14px;font-family:'Instrument Serif',Georgia,serif;color:#180e22;outline:none}
+#captureCanvas,#fileInput{display:none}
+</style>
+</head>
+<body>
+
+<!-- ══ 시작 화면 ══ -->
+<div id="startScreen" class="screen active">
+  <h1 class="s1-title">@_kkeuj</h1>
+  <p class="s1-sub">Dark Chocolates &amp; Grapes Fruits<br>Deep Flavor, Fresh Focus.</p>
+  <div class="hero-box">
+    <div class="hero-bg" id="heroBg"><img id="heroImg" alt="hero"></div>
+  </div>
+  <button class="s1-btn" onclick="goToCapture()">Get Start</button>
+</div>
+
+<!-- ══ 촬영 화면 ══ -->
+<div id="captureScreen" class="screen dark-scr">
+  <div class="step-dots"><div class="sdot"></div><div class="sdot on"></div><div class="sdot"></div><div class="sdot"></div></div>
+  <div class="card">
+    <div class="card-title">@_kkeuj</div>
+    <div class="err" id="errBanner">Camera unavailable. Switched to File mode.</div>
+    <div class="mode-row">
+      <button class="m-btn on" id="modeTake" onclick="switchMode('cam')">Take</button>
+      <button class="m-btn"    id="modeFile" onclick="switchMode('file')">File</button>
+    </div>
+    <div class="vbox">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="up-zone hidden" id="upZone" onclick="triggerFile()">
+        <div class="up-hint">Select Photos<br>(<span id="upNum">1</span> / 4)</div>
+      </div>
+      <div class="cd-ov" id="cdOv"><span class="cd-n" id="cdN">3</span></div>
+      <div class="flash" id="flashEl"></div>
+    </div>
+    <div class="th-row">
+      <div class="th" id="th0"><div class="th-n">1</div></div>
+      <div class="th" id="th1"><div class="th-n">2</div></div>
+      <div class="th" id="th2"><div class="th-n">3</div></div>
+      <div class="th" id="th3"><div class="th-n">4</div></div>
+    </div>
+    <button class="shutter" id="shutterBtn" onclick="onAction()">Shutter</button>
+    <p id="capStatus">버튼을 눌러 촬영하세요</p>
+  </div>
+  <canvas id="captureCanvas"></canvas>
+  <input type="file" id="fileInput" accept="image/*">
+</div>
+
+<!-- ══ 필터 화면 ══ -->
+<div id="filterScreen" class="screen dark-scr">
+  <div class="step-dots"><div class="sdot"></div><div class="sdot"></div><div class="sdot on"></div><div class="sdot"></div></div>
+  <div class="card">
+    <div class="card-title">@_kkeuj</div>
+    <div class="f-grid" id="filterGrid"></div>
+    <div class="btn-row">
+      <button class="ob" onclick="goToCapture()">Re-take</button>
+      <button class="ob" onclick="goToCustomize()">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 커스터마이즈 화면 ══ -->
+<div id="customizeScreen" class="screen dark-scr">
+  <div class="step-dots"><div class="sdot"></div><div class="sdot"></div><div class="sdot"></div><div class="sdot on"></div></div>
+  <div class="card">
+    <div class="card-title">@_kkeuj</div>
+    <div class="strip-box"><canvas id="stripCanvas"></canvas></div>
+    <div class="opt-block">
+      <span class="opt-label">Frame</span>
+      <div class="sw-row" id="swatches">
+        <div class="fsw on" data-c="#000000" style="background:#000;border-color:#666"></div>
+        <div class="fsw"    data-c="#6b1020" style="background:#6b1020"></div>
+        <div class="fsw"    data-c="#ffffff" style="background:#fff;border-color:#ccc!important"></div>
+        <div class="fsw"    data-c="#d4b8e4" style="background:#d4b8e4"></div>
+        <div class="fsw"    data-c="#f0e4c8" style="background:#f0e4c8"></div>
+        <div class="fsw"    data-c="#f0c4c8" style="background:#f0c4c8"></div>
+        <div class="fsw"    data-c="#c0d8f4" style="background:#c0d8f4"></div>
+        <div class="fsw"    data-c="#a8bfc8" style="background:linear-gradient(135deg,#b8ccd4 0%,#98b8b4 35%,#c4d6d8 65%,#a8bec8 100%)" title="Misty Floral"></div>
+        <div class="fsw"    data-c="#eceae2" style="background:linear-gradient(180deg,#b8c8c0 0%,#dcd8d0 28%,#e8e4da 52%,#dccfbc 76%,#e8d4a0 100%)" title="Warm Wash"></div>
+      </div>
+    </div>
+    <div class="opt-block">
+      <span class="opt-label">Bottom Text</span>
+      <input type="text" class="txt-inp" id="bottomText" placeholder="날짜 또는 메시지" maxlength="30">
+    </div>
+    <div class="btn-row">
+      <button class="ob" onclick="showScreen('filterScreen')">Back</button>
+      <button class="ob" onclick="doDownload()">Download</button>
+    </div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="ob" style="opacity:.6;font-size:13px" onclick="goToCapture()">↩ Re-take</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══ 상태 ═══ */
+const S={photos:[],thumbs:[],shot:0,ticking:false,mode:'cam',filter:'original',frame:'#000000',label:'',stream:null};
+let bgDataURL=null;
+const PX=440,PAD_X=22,PAD_T=26,GAP=12,BOT=68;
+const STW=PX+PAD_X*2, STH=PAD_T+PX*4+GAP*3+BOT;
+
+const FILTERS=[
+  {key:'original',name:'Original',    css:'none'},
+  {key:'bw',      name:'Modern B&W',  css:'grayscale(100%) contrast(1.12)'},
+  {key:'y2k',     name:'Y2K',         css:'saturate(1.92) contrast(1.2) brightness(1.1) hue-rotate(6deg)'},
+  {key:'bright',  name:'Bright Tone', css:'brightness(1.12) saturate(1.4) contrast(1.06)'},
+  {key:'cool',    name:'Cool Mood',   css:'hue-rotate(18deg) saturate(.82) brightness(1.06)'},
+  {key:'warm',    name:'Warm Film',   css:'sepia(22%) saturate(1.38) brightness(1.04)'},
+];
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function isLight(hex){
+  const h=hex.replace('#','');
+  const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
+  return(r*.299+g*.587+b*.114)/255>.5;
+}
+
+/* ══════════════════════════
+   배경 생성 — 히어로박스용 (천/연기)
+══════════════════════════ */
+function generateHeroBg(){
+  const W=1280,H=800,c=document.createElement('canvas');
+  c.width=W;c.height=H;
+  const ctx=c.getContext('2d');
+
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#3c2010');bg.addColorStop(.38,'#2a1608');
+  bg.addColorStop(.72,'#1c1008');bg.addColorStop(1,'#120a04');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const dp=ctx.createRadialGradient(180,520,0,180,520,300);
+  dp.addColorStop(0,'rgba(4,2,1,.78)');dp.addColorStop(1,'rgba(4,2,1,0)');
+  ctx.fillStyle=dp;ctx.fillRect(0,280,560,520);
+
+  // 천 1: 우상단 대각 스윕
+  ctx.save();ctx.filter='blur(7px)';ctx.globalAlpha=.62;
+  const c1=ctx.createLinearGradient(580,330,1260,90);
+  c1.addColorStop(0,'rgba(248,248,255,.88)');c1.addColorStop(.38,'rgba(215,215,240,.6)');
+  c1.addColorStop(.65,'rgba(195,195,228,.3)');c1.addColorStop(1,'rgba(175,175,215,0)');
+  ctx.fillStyle=c1;
+  ctx.beginPath();ctx.moveTo(565,315);ctx.bezierCurveTo(720,248,968,175,1255,100);
+  ctx.bezierCurveTo(1268,168,1045,262,822,345);ctx.bezierCurveTo(725,378,638,365,565,335);
+  ctx.closePath();ctx.fill();ctx.restore();
+
+  // 천 2: 중간 레이어
+  ctx.save();ctx.filter='blur(4px)';ctx.globalAlpha=.52;
+  const c2=ctx.createLinearGradient(545,398,1110,178);
+  c2.addColorStop(0,'rgba(255,255,255,.72)');c2.addColorStop(.45,'rgba(228,228,248,.42)');c2.addColorStop(1,'rgba(200,200,232,0)');
+  ctx.fillStyle=c2;
+  ctx.beginPath();ctx.moveTo(548,388);ctx.bezierCurveTo(675,325,875,252,1092,182);
+  ctx.bezierCurveTo(1108,240,928,318,725,398);ctx.bezierCurveTo(652,422,592,415,548,400);
+  ctx.closePath();ctx.fill();ctx.restore();
+
+  // 천 3: 패브릭 선
+  ctx.save();ctx.filter='blur(2px)';
+  [{y0:332,y3:212,a:.52,w:16},{y0:352,y3:235,a:.44,w:14},{y0:374,y3:258,a:.37,w:13},
+   {y0:398,y3:282,a:.30,w:12},{y0:422,y3:308,a:.24,w:11},{y0:448,y3:336,a:.18,w:10}
+  ].forEach(l=>{
+    ctx.globalAlpha=l.a;ctx.beginPath();ctx.moveTo(525,l.y0);
+    ctx.bezierCurveTo(705,l.y0-12,915,l.y3+30,1215,l.y3);
+    ctx.lineWidth=l.w;ctx.strokeStyle='rgba(242,242,255,1)';ctx.stroke();
+  });ctx.restore();
+
+  // 인물 몸통
+  ctx.save();ctx.filter='blur(12px)';ctx.globalAlpha=.68;
+  const body=ctx.createRadialGradient(545,408,0,545,408,148);
+  body.addColorStop(0,'rgba(255,255,255,.92)');body.addColorStop(.42,'rgba(232,232,250,.55)');body.addColorStop(1,'rgba(200,205,238,0)');
+  ctx.fillStyle=body;ctx.beginPath();ctx.ellipse(548,412,112,182,-.18,0,Math.PI*2);ctx.fill();ctx.restore();
+
+  // 머리/어깨
+  ctx.save();ctx.filter='blur(8px)';ctx.globalAlpha=.62;
+  const hd=ctx.createRadialGradient(482,262,0,482,262,72);
+  hd.addColorStop(0,'rgba(250,250,255,.85)');hd.addColorStop(1,'rgba(215,215,242,0)');
+  ctx.fillStyle=hd;ctx.beginPath();ctx.ellipse(488,266,68,62,-.38,0,Math.PI*2);ctx.fill();ctx.restore();
+
+  // 모션스트릭
+  ctx.save();ctx.filter='blur(9px)';ctx.globalAlpha=.18;
+  [238,268,298,330,362,396,428].forEach((y,i)=>{
+    const sg=ctx.createLinearGradient(240,0,960,0);
+    sg.addColorStop(0,'rgba(200,200,232,0)');sg.addColorStop(.22,'rgba(242,242,255,.88)');
+    sg.addColorStop(.68,'rgba(228,228,250,.52)');sg.addColorStop(1,'rgba(200,200,232,0)');
+    ctx.fillStyle=sg;ctx.fillRect(225,y,738,24+i*2);
+  });ctx.restore();
+
+  // 하단 연기
+  ctx.save();ctx.filter='blur(8px)';ctx.globalAlpha=.2;
+  [[90,592,210,558,348,568,465,550],[108,638,235,620,372,625,485,612],
+   [68,668,195,652,335,658,455,645],[128,698,252,684,385,688,505,677]
+  ].forEach(([x1,y1,cx1,cy1,cx2,cy2,x2,y2])=>{
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.bezierCurveTo(cx1,cy1,cx2,cy2,x2,y2);
+    ctx.lineWidth=12;ctx.strokeStyle='rgba(208,208,235,.38)';ctx.stroke();
+  });ctx.restore();
+
+  ctx.fillStyle='rgba(38,16,4,.07)';ctx.fillRect(0,0,W,H);
+  const v1=ctx.createRadialGradient(W/2,H/2,H*.24,W/2,H/2,H*.88);
+  v1.addColorStop(0,'rgba(0,0,0,0)');v1.addColorStop(1,'rgba(8,3,1,.68)');
+  ctx.fillStyle=v1;ctx.fillRect(0,0,W,H);
+  return c.toDataURL('image/jpeg',.93);
+}
+
+/* ══════════════════════════
+   배경 생성 — 다크스크린용 (수평 풍경)
+══════════════════════════ */
+function generateDarkBg(){
+  const W=1280,H=800,c=document.createElement('canvas');
+  c.width=W;c.height=H;
+  const ctx=c.getContext('2d');
+
+  // 수평 풍경 레이어
+  const sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,'#88a0b0');sky.addColorStop(.18,'#9aaab8');
+  sky.addColorStop(.30,'#b09888');sky.addColorStop(.40,'#986858');
+  sky.addColorStop(.46,'#3a5248');sky.addColorStop(.58,'#465a50');
+  sky.addColorStop(.72,'#587060');sky.addColorStop(.86,'#6a8272');
+  sky.addColorStop(1,'#7a9082');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+
+  // 피치 구름 글로우
+  ctx.save();ctx.filter='blur(48px)';
+  const pc=ctx.createRadialGradient(W*.52,H*.26,0,W*.52,H*.26,W*.44);
+  pc.addColorStop(0,'rgba(200,148,115,.62)');pc.addColorStop(.45,'rgba(178,128,98,.28)');pc.addColorStop(1,'rgba(160,112,85,0)');
+  ctx.fillStyle=pc;ctx.fillRect(0,0,W,H*.48);ctx.restore();
+
+  // 오른쪽 피치 패치
+  ctx.save();ctx.filter='blur(36px)';
+  const p2=ctx.createRadialGradient(W*.8,H*.2,0,W*.8,H*.2,W*.3);
+  p2.addColorStop(0,'rgba(190,138,105,.48)');p2.addColorStop(1,'rgba(175,122,92,0)');
+  ctx.fillStyle=p2;ctx.fillRect(W*.4,0,W*.6,H*.42);ctx.restore();
+
+  // 다크 지평선 밴드
+  ctx.save();ctx.filter='blur(18px)';
+  const hz=ctx.createLinearGradient(0,H*.36,0,H*.60);
+  hz.addColorStop(0,'rgba(30,44,38,0)');hz.addColorStop(.22,'rgba(35,50,43,.90)');
+  hz.addColorStop(.58,'rgba(40,55,47,.94)');hz.addColorStop(1,'rgba(30,44,38,0)');
+  ctx.fillStyle=hz;ctx.fillRect(0,H*.32,W,H*.34);ctx.restore();
+
+  // 수평 모션블러 스트릭
+  ctx.save();ctx.filter='blur(12px)';
+  [.39,.43,.46,.50,.53].forEach((y,i)=>{
+    ctx.globalAlpha=.10+i*.016;
+    const sg=ctx.createLinearGradient(0,0,W,0);
+    sg.addColorStop(0,'rgba(34,48,42,0)');sg.addColorStop(.14,'rgba(38,52,45,.72)');
+    sg.addColorStop(.86,'rgba(40,54,47,.72)');sg.addColorStop(1,'rgba(34,48,42,0)');
+    ctx.fillStyle=sg;ctx.fillRect(0,y*H,W,15+i*4);
+  });ctx.restore();
+
+  // 하늘 대기 스트릭
+  ctx.save();ctx.filter='blur(22px)';
+  [.07,.13,.20,.27].forEach((y,i)=>{
+    ctx.globalAlpha=.06+i*.008;
+    const sg=ctx.createLinearGradient(0,0,W,0);
+    sg.addColorStop(0,'rgba(138,160,176,0)');sg.addColorStop(.2,'rgba(142,164,180,.52)');
+    sg.addColorStop(.8,'rgba(140,162,178,.52)');sg.addColorStop(1,'rgba(138,160,176,0)');
+    ctx.fillStyle=sg;ctx.fillRect(0,y*H,W,20);
+  });ctx.restore();
+
+  ctx.fillStyle='rgba(55,30,12,.09)';ctx.fillRect(0,0,W,H);
+  const v2=ctx.createRadialGradient(W/2,H/2,H*.18,W/2,H/2,H*.9);
+  v2.addColorStop(0,'rgba(0,0,0,0)');v2.addColorStop(1,'rgba(6,3,2,.55)');
+  ctx.fillStyle=v2;ctx.fillRect(0,0,W,H);
+  return c.toDataURL('image/jpeg',.93);
+}
+
+/* 페이지 로드 시 자동 적용 */
+window.addEventListener('load',()=>{
+  // 히어로박스: 천/연기
+  const heroURL=generateHeroBg();
+  document.getElementById('heroImg').src=heroURL;
+  document.getElementById('heroBg').classList.add('loaded');
+  // 다크 스크린: 풍경
+  bgDataURL=generateDarkBg();
+  applyDarkBg();
+});
+
+function applyDarkBg(){
+  if(!bgDataURL)return;
+  document.querySelectorAll('.dark-scr').forEach(el=>{
+    el.style.setProperty('--user-bg',`url(${bgDataURL})`);
+    el.style.backgroundImage=`url(${bgDataURL})`;
+    el.style.backgroundSize='cover';
+    el.style.backgroundPosition='center';
+    el.classList.add('has-bg');
+  });
+}
+
+/* ── 촬영 ── */
+async function goToCapture(){
+  S.photos=[];S.thumbs=[];S.shot=0;S.ticking=false;
+  for(let i=0;i<4;i++){const t=document.getElementById(`th${i}`);t.innerHTML=`<div class="th-n">${i+1}</div>`;t.classList.remove('done');}
+  document.getElementById('shutterBtn').disabled=false;
+  document.getElementById('capStatus').textContent='버튼을 눌러 촬영하세요';
+  document.getElementById('errBanner').classList.remove('show');
+  showScreen('captureScreen');
+  if(bgDataURL)applyDarkBg();
+  try{await initCam();switchMode('cam');}
+  catch(e){console.warn(e);document.getElementById('errBanner').classList.add('show');switchMode('file');}
+}
+async function initCam(){
+  if(S.stream)S.stream.getTracks().forEach(t=>t.stop());
+  S.stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false});
+  const v=document.getElementById('video');v.srcObject=S.stream;await v.play();
+}
+function stopCam(){if(S.stream){S.stream.getTracks().forEach(t=>t.stop());S.stream=null;}}
+function switchMode(m){
+  S.mode=m;const isCam=m==='cam';
+  document.getElementById('modeTake').classList.toggle('on',isCam);
+  document.getElementById('modeFile').classList.toggle('on',!isCam);
+  document.getElementById('video').style.display=isCam?'block':'none';
+  document.getElementById('upZone').classList.toggle('hidden',isCam);
+  document.getElementById('cdOv').style.display=isCam?'':'none';
+  document.getElementById('shutterBtn').textContent='Shutter';
+  document.getElementById('capStatus').textContent=isCam?'버튼을 눌러 촬영하세요':'버튼을 눌러 사진을 선택하세요';
+  if(!isCam){document.getElementById('upNum').textContent=S.shot+1;stopCam();}
+  else if(!S.stream)initCam().catch(()=>switchMode('file'));
+}
+function onAction(){if(S.mode==='cam')startCD();else triggerFile();}
+function startCD(){
+  if(S.ticking)return;S.ticking=true;
+  document.getElementById('shutterBtn').disabled=true;
+  const ov=document.getElementById('cdOv'),nEl=document.getElementById('cdN');
+  ov.classList.add('show');let n=3;resetA(nEl,n);
+  const iv=setInterval(()=>{n--;if(n>0)resetA(nEl,n);else{clearInterval(iv);ov.classList.remove('show');captureVideo();}},1000);
+}
+function resetA(el,t){el.style.animation='none';el.offsetHeight;el.style.animation='';el.textContent=t;}
+function captureVideo(){
+  const v=document.getElementById('video');
+  const vw=v.videoWidth,vh=v.videoHeight,sq=Math.min(vw,vh);
+  const c=document.getElementById('captureCanvas');c.width=PX;c.height=PX;
+  const ctx=c.getContext('2d');
+  ctx.save();ctx.translate(PX,0);ctx.scale(-1,1);
+  ctx.drawImage(v,(vw-sq)/2,(vh-sq)/2,sq,sq,0,0,PX,PX);ctx.restore();
+  doFlash();storeCapture(ctx.getImageData(0,0,PX,PX),c.toDataURL('image/jpeg',.85));
+}
+function triggerFile(){document.getElementById('fileInput').click();}
+document.getElementById('fileInput').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value='';
+  const r=new FileReader();r.onload=ev=>{
+    const img=new Image();img.onload=()=>{
+      const c=document.getElementById('captureCanvas');c.width=PX;c.height=PX;
+      const ctx=c.getContext('2d');const sq=Math.min(img.width,img.height);
+      ctx.drawImage(img,(img.width-sq)/2,(img.height-sq)/2,sq,sq,0,0,PX,PX);
+      doFlash();storeCapture(ctx.getImageData(0,0,PX,PX),c.toDataURL('image/jpeg',.85));
+    };img.src=ev.target.result;
+  };r.readAsDataURL(f);
+});
+function doFlash(){const f=document.getElementById('flashEl');f.classList.remove('go');f.offsetHeight;f.classList.add('go');}
+function storeCapture(imgData,url){
+  S.photos.push(imgData);S.thumbs.push(url);S.ticking=false;
+  const th=document.getElementById(`th${S.shot}`);
+  th.innerHTML='';const img=new Image();img.src=url;th.appendChild(img);th.classList.add('done');
+  S.shot++;
+  if(S.shot<4){
+    document.getElementById('shutterBtn').disabled=false;
+    document.getElementById('capStatus').textContent=`${S.shot} / 4 완료! 다음 사진을 찍어보세요`;
+    if(S.mode==='file')document.getElementById('upNum').textContent=S.shot+1;
+  }else{
+    document.getElementById('capStatus').textContent='✨ 4장 완료!';
+    setTimeout(()=>{stopCam();goToFilter();},600);
+  }
+}
+
+/* ── 필터 ── */
+function goToFilter(){
+  S.filter='original';
+  const g=document.getElementById('filterGrid');g.innerHTML='';
+  FILTERS.forEach(f=>{
+    const d=document.createElement('div');d.className=`f-cell${f.key===S.filter?' on':''}`;
+    d.dataset.k=f.key;d.onclick=()=>pickFilter(f.key);
+    const i=document.createElement('img');i.src=S.thumbs[0];i.style.filter=f.css;
+    const t=document.createElement('div');t.className='f-lbl';t.textContent=f.name;
+    d.append(i,t);g.appendChild(d);
+  });
+  if(bgDataURL)applyDarkBg();
+  showScreen('filterScreen');
+}
+function pickFilter(key){S.filter=key;document.querySelectorAll('.f-cell').forEach(el=>el.classList.toggle('on',el.dataset.k===key));}
+
+/* ── 커스터마이즈 ── */
+function goToCustomize(){
+  const inp=document.getElementById('bottomText');
+  if(!inp.value){const n=new Date();inp.value=`${n.getFullYear()}.${String(n.getMonth()+1).padStart(2,'0')}.${String(n.getDate()).padStart(2,'0')}`;}
+  S.label=inp.value;
+  document.querySelectorAll('.fsw').forEach(sw=>{
+    sw.onclick=()=>{document.querySelectorAll('.fsw').forEach(s=>s.classList.remove('on'));sw.classList.add('on');S.frame=sw.dataset.c;renderPreview();};
+  });
+  inp.oninput=()=>{S.label=inp.value;renderPreview();};
+  if(bgDataURL)applyDarkBg();
+  renderPreview();showScreen('customizeScreen');
+}
+function renderPreview(){drawStrip(document.getElementById('stripCanvas'),.3);}
+
+/* ── 프레임 패턴 ── */
+function drawPattern(ctx,W,H,frame,scale){
+  if(frame==='#a8bfc8')drawMistyFloral(ctx,W,H,scale);
+  else if(frame==='#eceae2')drawWarmWash(ctx,W,H,scale);
+}
+function drawMistyFloral(ctx,W,H,scale){
+  ctx.save();ctx.filter=`blur(${Math.max(3,9*scale)}px)`;
+  const petals=[
+    [.08,.04,.30,.040,-.52,'rgba(232,244,242,.62)'],[.44,.02,.34,.036,-.48,'rgba(218,236,228,.56)'],
+    [.82,.06,.27,.038,-.55,'rgba(228,242,240,.50)'],[.02,.20,.31,.038,-.50,'rgba(224,238,232,.52)'],
+    [.38,.18,.35,.034,-.46,'rgba(235,245,238,.48)'],[.76,.22,.29,.038,-.53,'rgba(212,230,234,.50)'],
+    [.12,.38,.32,.036,-.51,'rgba(226,240,236,.46)'],[.50,.36,.31,.038,-.48,'rgba(220,235,230,.48)'],
+    [.87,.40,.25,.036,-.54,'rgba(230,242,240,.44)'],[.05,.56,.31,.038,-.50,'rgba(222,236,228,.44)'],
+    [.42,.54,.33,.034,-.47,'rgba(232,244,238,.40)'],[.78,.58,.27,.038,-.52,'rgba(214,230,232,.42)'],
+    [.14,.74,.29,.036,-.51,'rgba(224,238,232,.38)'],[.52,.72,.31,.038,-.48,'rgba(218,234,226,.36)'],
+    [.07,.90,.30,.036,-.50,'rgba(220,234,228,.30)'],[.44,.88,.29,.038,-.47,'rgba(228,240,234,.26)'],
+  ];
+  petals.forEach(([rx,ry,rrx,rry,a,cl])=>{
+    ctx.save();ctx.fillStyle=cl;ctx.translate(rx*W,ry*H);ctx.rotate(a);
+    ctx.beginPath();ctx.ellipse(0,0,rrx*W,rry*W,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  });
+  ctx.filter='none';ctx.strokeStyle='rgba(130,170,182,.18)';ctx.lineWidth=Math.max(.3,.5*scale);
+  const b=5*scale;ctx.strokeRect(b,b,W-b*2,H-b*2);ctx.restore();
+}
+function drawWarmWash(ctx,W,H,scale){
+  ctx.save();ctx.filter=`blur(${Math.max(5,15*scale)}px)`;
+  [{y:.00,h:.13,c:'rgba(182,208,196,.58)'},{y:.10,h:.17,c:'rgba(220,216,208,.42)'},
+   {y:.25,h:.07,c:'rgba(165,182,176,.50)'},{y:.30,h:.22,c:'rgba(228,224,214,.34)'},
+   {y:.50,h:.07,c:'rgba(158,174,168,.46)'},{y:.55,h:.18,c:'rgba(226,220,208,.36)'},
+   {y:.71,h:.09,c:'rgba(168,178,172,.40)'},{y:.78,h:.14,c:'rgba(236,228,212,.44)'},
+   {y:.90,h:.10,c:'rgba(244,212,155,.52)'}
+  ].forEach(w=>{
+    const y0=w.y*H-18*scale,wh=w.h*H+36*scale;
+    const m=w.c.match(/[\d.]+/g),[r,g,b,a]=m;
+    const gr=ctx.createLinearGradient(0,y0,0,y0+wh);
+    gr.addColorStop(0,`rgba(${r},${g},${b},0)`);gr.addColorStop(.22,`rgba(${r},${g},${b},${a})`);
+    gr.addColorStop(.78,`rgba(${r},${g},${b},${a})`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);
+    ctx.fillStyle=gr;ctx.fillRect(0,y0,W,wh);
+  });
+  ctx.filter='none';ctx.strokeStyle='rgba(155,145,128,.16)';ctx.lineWidth=Math.max(.3,.5*scale);
+  const b=5*scale;ctx.strokeRect(b,b,W-b*2,H-b*2);ctx.restore();
+}
+
+/* ── 스트립 렌더링 ── */
+function drawStrip(canvas,scale=1){
+  const W=Math.round(STW*scale),H=Math.round(STH*scale);
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  const flt=FILTERS.find(f=>f.key===S.filter);
+  const px=Math.round(PX*scale),pt=Math.round(PAD_T*scale),px2=Math.round(PAD_X*scale),gap=Math.round(GAP*scale),bot=Math.round(BOT*scale);
+
+  if(S.frame==='#a8bfc8'){
+    const g=ctx.createLinearGradient(W,0,0,H);
+    g.addColorStop(0,'#b8ccd4');g.addColorStop(.35,'#98b8b4');g.addColorStop(.65,'#c4d6d8');g.addColorStop(1,'#a8bec8');
+    ctx.fillStyle=g;
+  }else if(S.frame==='#eceae2'){
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#b8c8c0');g.addColorStop(.28,'#dcd8d0');g.addColorStop(.52,'#e8e4da');g.addColorStop(.76,'#dccfbc');g.addColorStop(1,'#e8d4a0');
+    ctx.fillStyle=g;
+  }else{ctx.fillStyle=S.frame;}
+  ctx.fillRect(0,0,W,H);
+  drawPattern(ctx,W,H,S.frame,scale);
+
+  S.photos.forEach((imgData,i)=>{
+    const tmp=document.createElement('canvas');tmp.width=PX;tmp.height=PX;
+    tmp.getContext('2d').putImageData(imgData,0,0);
+    ctx.save();
+    if(flt&&flt.css!=='none')ctx.filter=flt.css;
+    ctx.drawImage(tmp,px2,pt+i*(px+gap),px,px);
+    ctx.restore();
+  });
+
+  const txtY=pt+4*px+3*gap+bot/2;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font=`600 ${Math.max(9,Math.round(12*scale))}px 'Instrument Serif',Georgia,serif`;
+  ctx.fillStyle=isLight(S.frame)?'rgba(20,10,20,.7)':'rgba(255,255,255,.75)';
+  if(S.label)ctx.fillText(S.label,W/2,txtY);
+  ctx.font=`italic ${Math.max(6,Math.round(9*scale))}px 'Instrument Serif',Georgia,serif`;
+  ctx.fillStyle=isLight(S.frame)?'rgba(20,10,20,.2)':'rgba(255,255,255,.2)';
+  ctx.fillText('@_kkeuj',W/2,pt+4*px+3*gap+bot*.82);
+}
+
+/* ── 다운로드 ── */
+function doDownload(){
+  S.label=document.getElementById('bottomText').value;
+  const fc=document.createElement('canvas');drawStrip(fc,1);
+  const n=new Date(),nm=`kkeuj_${n.getFullYear()}${String(n.getMonth()+1).padStart(2,'0')}${String(n.getDate()).padStart(2,'0')}.png`;
+  const a=document.createElement('a');a.download=nm;a.href=fc.toDataURL('image/png');a.click();
+}
+</script>
+</body>
+</html>
